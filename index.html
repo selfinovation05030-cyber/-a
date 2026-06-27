@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>手相見立て</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Old+Mincho:wght@500;700&family=Noto+Serif+JP:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --washi:#f4efe2;
+    --washi2:#eae2cd;
+    --washi-edge:#d8cdab;
+    --sumi:#2a2620;
+    --sumi2:#5b5448;
+    --sumi-faint:#8b8372;
+    --shu:#ab2f1f;
+    --shu-deep:#8a2417;
+    --shu-glow:rgba(171,47,31,.25);
+    --gold:#a3812f;
+    --line:rgba(42,38,32,.14);
+    font-size:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(171,47,31,.05), transparent 50%),
+      radial-gradient(ellipse at 100% 110%, rgba(163,129,47,.07), transparent 55%),
+      var(--washi);
+    color:var(--sumi);
+    font-family:'Noto Serif JP', serif;
+    min-height:100vh;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      repeating-linear-gradient(115deg, rgba(0,0,0,0.018) 0px, transparent 1px, transparent 3px),
+      repeating-linear-gradient(25deg, rgba(0,0,0,0.014) 0px, transparent 1px, transparent 4px);
+    mix-blend-mode:multiply;
+  }
+  .wrap{ position:relative; z-index:1; max-width:480px; margin:0 auto; min-height:100vh; padding:0 18px 48px; }
+
+  /* ---------- Header ---------- */
+  header{ padding:22px 0 14px; display:flex; align-items:center; justify-content:space-between; }
+  .brand{ display:flex; align-items:baseline; gap:10px; }
+  .brand h1{
+    font-family:'Shippori Mincho', serif; font-weight:800;
+    font-size:1.5rem; letter-spacing:.12em; margin:0; color:var(--sumi);
+  }
+  .brand small{ font-family:'Zen Old Mincho', serif; font-size:.68rem; color:var(--sumi-faint); letter-spacing:.18em; }
+  /* ---------- Upload card ---------- */
+  .scroll-card{
+    background:linear-gradient(180deg, #fbf8ef, #f2ecda);
+    border:1px solid var(--washi-edge);
+    border-radius:18px;
+    padding:22px 18px 24px;
+    position:relative;
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 14px 30px -18px rgba(42,38,32,.35);
+  }
+  .scroll-card::before, .scroll-card::after{
+    content:""; position:absolute; left:14px; right:14px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--line), transparent);
+  }
+  .scroll-card::before{ top:10px; } .scroll-card::after{ bottom:10px; }
+
+  .lede{ text-align:center; margin-bottom:18px; }
+  .lede .kanji{ font-family:'Shippori Mincho', serif; font-size:1.05rem; color:var(--sumi); letter-spacing:.06em; }
+  .lede p{ font-size:.78rem; color:var(--sumi-faint); margin:6px 0 0; line-height:1.7; }
+
+  .photo-frame{
+    aspect-ratio:1/1; border-radius:14px; border:1.5px dashed var(--washi-edge);
+    background:repeating-linear-gradient(135deg, rgba(42,38,32,.025) 0 2px, transparent 2px 14px), #fbf8ef;
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+    cursor:pointer; transition:border-color .2s;
+  }
+  .photo-frame.has-img{ border-style:solid; border-color:var(--washi-edge); }
+  .photo-frame img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .photo-placeholder{ text-align:center; color:var(--sumi-faint); padding:0 20px; }
+  .photo-placeholder svg{ width:40px; height:40px; stroke:var(--sumi-faint); margin-bottom:10px; }
+  .photo-placeholder div{ font-size:.78rem; line-height:1.6; }
+  .retake{
+    position:absolute; bottom:10px; right:10px; background:rgba(42,38,32,.72); color:#fff;
+    font-size:.68rem; padding:6px 12px; border-radius:20px; backdrop-filter:blur(2px);
+  }
+
+  input[type=file]{ display:none; }
+  .pick-row{ display:flex; gap:10px; margin-top:14px; }
+  .pick-btn{
+    flex:1; padding:12px 8px; border-radius:10px; border:1px solid var(--washi-edge);
+    background:rgba(255,255,255,.5); color:var(--sumi2); font-size:.8rem; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;
+  }
+  .pick-btn svg{ width:15px; height:15px; stroke:var(--sumi2); }
+
+  .go-btn{
+    width:100%; margin-top:16px; padding:15px; border-radius:12px; border:none;
+    background:var(--shu); color:#fbf3e8; font-family:'Shippori Mincho', serif; font-weight:700;
+    font-size:1.02rem; letter-spacing:.18em; cursor:pointer; position:relative;
+    box-shadow:0 10px 22px -10px var(--shu-glow);
+    transition:transform .15s ease, box-shadow .15s ease, opacity .2s;
+  }
+  .go-btn:active{ transform:translateY(1px) scale(.99); }
+  .go-btn:disabled{ opacity:.45; cursor:not-allowed; box-shadow:none; }
+
+  .err-box{
+    margin-top:12px; background:rgba(171,47,31,.08); border:1px solid rgba(171,47,31,.25);
+    color:var(--shu-deep); font-size:.78rem; padding:10px 12px; border-radius:9px; line-height:1.6; display:none;
+  }
+
+  /* ---------- Loading overlay ---------- */
+  .loading{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:50px 10px 30px;
+  }
+  .loading.active{ display:flex; }
+  .ink-orb{ width:74px; height:74px; position:relative; margin-bottom:22px; }
+  .ink-orb span{
+    position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--shu), var(--shu-deep) 70%);
+    opacity:.9; animation:inkPulse 1.8s ease-in-out infinite;
+  }
+  .ink-orb span:nth-child(2){ animation-delay:.5s; opacity:.45; }
+  .ink-orb span:nth-child(3){ animation-delay:1s; opacity:.25; }
+  @keyframes inkPulse{
+    0%{ transform:scale(.55); opacity:.85; }
+    70%{ transform:scale(1.55); opacity:0; }
+    100%{ transform:scale(1.55); opacity:0; }
+  }
+  .loading .msg{ font-family:'Zen Old Mincho', serif; font-size:.86rem; color:var(--sumi2); letter-spacing:.06em; min-height:1.4em; }
+
+  /* ---------- Result certificate ---------- */
+  .result{ display:none; margin-top:18px; }
+  .result.active{ display:block; animation:fadeUp .5s ease; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  .cert{
+    position:relative;
+    background:linear-gradient(180deg, #fbf8ef, #f1ead2);
+    border:1px solid var(--washi-edge);
+    border-radius:16px;
+    padding:26px 20px 22px;
+    box-shadow:0 18px 36px -22px rgba(42,38,32,.4);
+  }
+  .cert-frame{
+    position:absolute; inset:8px; border:1px solid rgba(163,129,47,.35); border-radius:11px; pointer-events:none;
+  }
+  .cert-top{ text-align:center; margin-bottom:6px; }
+  .cert-top .label{ font-size:.66rem; letter-spacing:.3em; color:var(--gold); }
+  .headline{
+    font-family:'Shippori Mincho', serif; font-size:1.18rem; font-weight:700; text-align:center;
+    margin:8px 0 18px; line-height:1.65; color:var(--sumi); padding:0 6px;
+  }
+
+  .stamp-zone{ position:absolute; top:14px; right:14px; }
+  .stamp{
+    width:72px; height:72px; border-radius:48% 52% 50% 50% / 52% 46% 54% 48%;
+    background:radial-gradient(circle at 38% 32%, #c8472f, var(--shu-deep) 75%);
+    color:#fbe9df; display:flex; align-items:center; justify-content:center; text-align:center;
+    font-family:'Shippori Mincho', serif; font-weight:800; font-size:.92rem; letter-spacing:.04em;
+    box-shadow:0 8px 14px -6px rgba(138,36,23,.6), inset 0 0 0 2px rgba(251,233,223,.35);
+    transform:scale(0) rotate(-26deg);
+    border:2px solid rgba(251,233,223,.5);
+  }
+  .stamp.drop{ animation:stampDrop .55s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes stampDrop{
+    0%{ transform:scale(2.2) rotate(-26deg); opacity:0; }
+    55%{ transform:scale(.92) rotate(-9deg); opacity:1; }
+    75%{ transform:scale(1.06) rotate(-11deg); }
+    100%{ transform:scale(1) rotate(-9deg); }
+  }
+  .stamp-txt{ white-space:pre-line; line-height:1.15; }
+
+  .sec-title{
+    font-family:'Zen Old Mincho', serif; font-size:.74rem; color:var(--gold);
+    letter-spacing:.22em; margin:20px 0 10px; display:flex; align-items:center; gap:8px;
+  }
+  .sec-title::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent); }
+
+  .lines-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .line-card{
+    background:rgba(255,255,255,.45); border:1px solid var(--line); border-radius:10px; padding:11px 12px;
+    opacity:0; transform:translateY(6px); animation:fadeUp .45s ease forwards;
+  }
+  .line-card .lname{ font-size:.72rem; color:var(--shu); font-weight:600; margin-bottom:4px; letter-spacing:.03em;}
+  .line-card .lcomment{ font-size:.74rem; color:var(--sumi2); line-height:1.6; }
+
+  .fortune-row{
+    display:flex; align-items:flex-start; gap:10px; padding:9px 0;
+    border-bottom:1px dashed var(--line);
+    opacity:0; transform:translateY(6px); animation:fadeUp .45s ease forwards;
+  }
+  .fortune-row:last-child{ border-bottom:none; }
+  .fortune-row .flabel{ width:64px; flex-shrink:0; font-size:.78rem; color:var(--sumi); font-weight:600; padding-top:1px;}
+  .fortune-row .fbody{ flex:1; }
+  .fstars{ color:var(--shu); font-size:.82rem; letter-spacing:1px; }
+  .fstars .dim{ color:var(--line); }
+  .fcomment{ font-size:.73rem; color:var(--sumi2); margin-top:2px; line-height:1.6; }
+
+  .lucky-row{ display:flex; gap:10px; margin-top:18px; }
+  .lucky-chip{
+    flex:1; background:rgba(255,255,255,.45); border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; text-align:center;
+    opacity:0; transform:translateY(6px); animation:fadeUp .45s ease forwards;
+  }
+  .lucky-chip .lk-label{ font-size:.64rem; color:var(--sumi-faint); letter-spacing:.1em; margin-bottom:5px;}
+  .lucky-chip .lk-val{ font-size:.84rem; color:var(--sumi); font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .swatch{ width:11px; height:11px; border-radius:50%; border:1px solid rgba(0,0,0,.15); display:inline-block; }
+
+  .advice-box{
+    margin-top:18px; padding:14px 16px; background:rgba(171,47,31,.06);
+    border-left:3px solid var(--shu); border-radius:0 8px 8px 0;
+    font-size:.82rem; color:var(--sumi); line-height:1.8;
+    opacity:0; transform:translateY(6px); animation:fadeUp .45s ease forwards;
+  }
+
+  .disclaimer{ text-align:center; font-size:.64rem; color:var(--sumi-faint); margin-top:18px; letter-spacing:.04em; }
+  .again-btn{
+    width:100%; margin-top:14px; padding:13px; border-radius:11px; border:1px solid var(--washi-edge);
+    background:rgba(255,255,255,.5); color:var(--sumi2); font-family:'Zen Old Mincho', serif;
+    font-size:.85rem; letter-spacing:.1em; cursor:pointer;
+  }
+
+  /* ---------- History ---------- */
+  .history{ margin-top:30px; }
+  .history h2{
+    font-family:'Zen Old Mincho', serif; font-size:.78rem; color:var(--sumi-faint);
+    letter-spacing:.2em; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .history h2 .clear{ font-size:.66rem; color:var(--sumi-faint); text-decoration:underline; cursor:pointer; letter-spacing:0; }
+  .hist-strip{ display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
+  .hist-strip::-webkit-scrollbar{ display:none; }
+  .hist-item{
+    flex-shrink:0; width:88px; cursor:pointer; text-align:center;
+  }
+  .hist-thumb{
+    width:88px; height:88px; border-radius:10px; overflow:hidden; border:1px solid var(--washi-edge);
+    position:relative; background:#eee;
+  }
+  .hist-thumb img{ width:100%; height:100%; object-fit:cover; }
+  .hist-rank{
+    position:absolute; bottom:3px; right:3px; background:var(--shu); color:#fbe9df;
+    font-size:.6rem; padding:2px 6px; border-radius:5px; font-family:'Shippori Mincho', serif;
+  }
+  .hist-date{ font-size:.6rem; color:var(--sumi-faint); margin-top:4px; }
+
+  /* ---------- Modal for history detail ---------- */
+  .modal-bg{
+    display:none; position:fixed; inset:0; background:rgba(20,18,14,.55); z-index:50;
+    align-items:flex-end; justify-content:center;
+  }
+  .modal-bg.active{ display:flex; animation:fadeIn .2s ease; }
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+  .modal-sheet{
+    width:100%; max-width:480px; max-height:88vh; overflow-y:auto; background:var(--washi);
+    border-radius:20px 20px 0 0; padding:18px 18px calc(24px + env(safe-area-inset-bottom));
+    animation:slideUp .3s ease;
+  }
+  @keyframes slideUp{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .modal-close{
+    width:36px; height:5px; background:var(--washi-edge); border-radius:4px; margin:0 auto 14px;
+  }
+
+  footer{ text-align:center; margin-top:38px; font-size:.66rem; color:var(--sumi-faint); letter-spacing:.06em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>手相見立て</h1>
+      <small>TESŌ MITATE</small>
+    </div>
+  </header>
+
+  <div class="scroll-card" id="uploadCard">
+    <div class="lede">
+      <div class="kanji">掌（てのひら）を写して、運を覗く</div>
+      <p>手のひらの写真を一枚。線の出方から、今日のあなたの「だいたいの運勢」を見立てます。</p>
+    </div>
+
+    <div class="photo-frame" id="photoFrame">
+      <div class="photo-placeholder" id="photoPlaceholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><path d="M3 7h3l1.5-2h9L18 7h3a1 1 0 011 1v11a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        <div>手のひらが画面いっぱいに<br>写るように撮ってください</div>
+      </div>
+      <img id="previewImg" style="display:none;">
+      <div class="retake" id="retakeTag" style="display:none;">撮り直す</div>
+    </div>
+
+    <input type="file" id="cameraInput" accept="image/*" capture="environment">
+    <input type="file" id="galleryInput" accept="image/*">
+
+    <div class="pick-row">
+      <button class="pick-btn" id="cameraBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M3 7h3l1.5-2h9L18 7h3a1 1 0 011 1v11a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        撮影する
+      </button>
+      <button class="pick-btn" id="galleryBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        アルバムから
+      </button>
+    </div>
+
+    <button class="go-btn" id="goBtn" disabled>占ってもらう</button>
+    <div class="err-box" id="errBox"></div>
+
+    <div class="loading" id="loadingBox">
+      <div class="ink-orb"><span></span><span></span><span></span></div>
+      <div class="msg" id="loadingMsg">掌の中の物語を読み解いています…</div>
+    </div>
+  </div>
+
+  <div class="result" id="resultBox"></div>
+
+  <div class="history" id="historySection" style="display:none;">
+    <h2><span>これまでの見立て</span><span class="clear" id="clearHistBtn">消去</span></h2>
+    <div class="hist-strip" id="histStrip"></div>
+  </div>
+
+  <footer>※娯楽としての見立てです。本格的な鑑定や医療・金融の判断には使用しないでください。</footer>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-close"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- storage ---------------- */
+  const LS_HIST = "tesouMitate_history";
+
+  function getHistory(){
+    try{ return JSON.parse(localStorage.getItem(LS_HIST) || "[]"); }catch(e){ return []; }
+  }
+  function saveHistory(arr){
+    try{ localStorage.setItem(LS_HIST, JSON.stringify(arr.slice(0,30))); }catch(e){}
+  }
+
+  function showError(text){
+    const box = document.getElementById('errBox');
+    box.style.background = "rgba(171,47,31,.08)";
+    box.style.borderColor = "rgba(171,47,31,.25)";
+    box.style.color = "#8a2417";
+    box.textContent = text;
+    box.style.display = "block";
+  }
+  function clearError(){ document.getElementById('errBox').style.display = "none"; }
+
+  /* ---------------- audio (Web Audio synth, no assets) ---------------- */
+  let actx;
+  function ctx(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+
+  function playShutter(){
+    try{
+      const c = ctx(); const t = c.currentTime;
+      const buf = c.createBuffer(1, c.sampleRate*0.05, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for(let i=0;i<d.length;i++){ d[i] = (Math.random()*2-1) * (1 - i/d.length); }
+      const src = c.createBufferSource(); src.buffer = buf;
+      const hp = c.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1800;
+      const g = c.createGain(); g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001, t+.05);
+      src.connect(hp); hp.connect(g); g.connect(c.destination); src.start(t); src.stop(t+.06);
+    }catch(e){}
+  }
+
+  let drumTimer = null;
+  function startDrum(){
+    try{
+      const c = ctx();
+      let interval = 340;
+      function hit(){
+        const t = c.currentTime;
+        const osc = c.createOscillator(); osc.type="sine";
+        osc.frequency.setValueAtTime(150, t); osc.frequency.exponentialRampToValueAtTime(58, t+.16);
+        const g = c.createGain(); g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.001, t+.22);
+        osc.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t+.24);
+        interval = Math.max(150, interval - 6);
+        drumTimer = setTimeout(hit, interval);
+      }
+      hit();
+    }catch(e){}
+  }
+  function stopDrum(){ if(drumTimer){ clearTimeout(drumTimer); drumTimer=null; } }
+
+  function playStampThud(){
+    try{
+      const c = ctx(); const t = c.currentTime;
+      const osc = c.createOscillator(); osc.type="sine";
+      osc.frequency.setValueAtTime(120,t); osc.frequency.exponentialRampToValueAtTime(40, t+.22);
+      const g = c.createGain(); g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+.3);
+      osc.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t+.32);
+
+      const buf = c.createBuffer(1, c.sampleRate*0.03, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for(let i=0;i<d.length;i++){ d[i] = (Math.random()*2-1)*(1-i/d.length); }
+      const src = c.createBufferSource(); src.buffer = buf;
+      const bp = c.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=2200;
+      const g2 = c.createGain(); g2.gain.setValueAtTime(.35,t); g2.gain.exponentialRampToValueAtTime(.001,t+.04);
+      src.connect(bp); bp.connect(g2); g2.connect(c.destination); src.start(t); src.stop(t+.05);
+      if(navigator.vibrate) navigator.vibrate(18);
+    }catch(e){}
+  }
+
+  /* ---------------- image handling ---------------- */
+  let currentImgBase64 = null;
+  const photoFrame = document.getElementById('photoFrame');
+  const photoPlaceholder = document.getElementById('photoPlaceholder');
+  const previewImg = document.getElementById('previewImg');
+  const retakeTag = document.getElementById('retakeTag');
+  const goBtn = document.getElementById('goBtn');
+  const cameraInput = document.getElementById('cameraInput');
+  const galleryInput = document.getElementById('galleryInput');
+
+  document.getElementById('cameraBtn').addEventListener('click', ()=> cameraInput.click());
+  document.getElementById('galleryBtn').addEventListener('click', ()=> galleryInput.click());
+  photoFrame.addEventListener('click', ()=>{ if(currentImgBase64) galleryInput.click(); });
+
+  cameraInput.addEventListener('change', e=> handleFile(e.target.files[0]));
+  galleryInput.addEventListener('change', e=> handleFile(e.target.files[0]));
+
+  function handleFile(file){
+    if(!file) return;
+    clearError();
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      const img = new Image();
+      img.onload = function(){
+        const maxDim = 640;
+        let w = img.width, h = img.height;
+        const scale = Math.min(1, maxDim / Math.max(w,h));
+        w = Math.round(w*scale); h = Math.round(h*scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        currentImgBase64 = dataUrl.split(',')[1];
+        previewImg.src = dataUrl;
+        previewImg.style.display = "block";
+        photoPlaceholder.style.display = "none";
+        retakeTag.style.display = "block";
+        photoFrame.classList.add('has-img');
+        goBtn.disabled = false;
+        playShutter();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------------- random fortune generator (fully on-device, no API) ---------------- */
+  function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function weightedPick(pairs){
+    const total = pairs.reduce((s,p)=>s+p[1],0);
+    let r = Math.random()*total;
+    for(const [val,w] of pairs){ if(r < w) return val; r -= w; }
+    return pairs[pairs.length-1][0];
+  }
+
+  const RANK_POOL = [["大吉",15],["中吉",20],["小吉",20],["吉",20],["末吉",15],["凶",7],["大凶",3]];
+
+  const LINE_PHRASES = {
+    "生命線": [
+      "深く長く、健やかな歩みを示す形です","途中で枝分かれし、新しい力が湧くサイン",
+      "弧がくっきりと大きく、体力に余裕がある形","やや短めですが、その分濃く生きるタイプ",
+      "二重に見える箇所があり、底力が隠れています","始まりの位置が高く、行動力に表れます",
+      "緩やかな曲線で、無理をしない生き方を映しています","所々に細い支線、回復力の強さの証"
+    ],
+    "感情線": [
+      "まっすぐ伸びて、思ったことが素直に出るタイプ","緩やかに上向き、人当たりの良さが光ります",
+      "鎖状に見える部分があり、感情が豊かな証拠","終わりがやや乱れ、最近気持ちが揺れやすいかも",
+      "深くはっきりしていて、情に厚い性格を示します","枝分かれが多く、いろんな人に愛情を配るタイプ",
+      "波打つ形で、気分の起伏を上手く乗りこなす力あり","短く力強く、好きの感情をまっすぐ出せる形"
+    ],
+    "知能線": [
+      "ゆるやかな下り坂で、発想力が豊かなタイプ","まっすぐ横に伸び、現実的な判断力の持ち主",
+      "二股に分かれ、頭の使い方に幅がある形です","細かく枝が出て、細部に気づく力に優れています",
+      "やや短く、結論を出すスピードが早い形","深くはっきり、集中力の高さを示しています",
+      "波線気味で、柔軟な思考の持ち主であることを示します","先端が上向き、楽観的な思考のクセが見えます"
+    ],
+    "運命線": [
+      "中指の付け根まで一直線、流れに乗りやすい形","途中で切れ目があり、近々転機が訪れるサイン",
+      "薄くしか見えませんが、これから濃くなっていく途中","二本見える箇所があり、二つの道を持つ人の形",
+      "手首から長く伸び、地に足のついた運の強さを示します","始まりが遅め、後半に運気が伸びていくタイプ",
+      "感情線と交わる点があり、人との縁が運を運ぶ形","くっきりとした弧を描き、自分の力で道を作るタイプ"
+    ]
+  };
+
+  const HEADLINES = [
+    "今日のあなたは、静かに満ちていく月",
+    "焦らずいきましょう、運気は後からついてきます",
+    "小さな選択が、思いのほか大きく響く一日",
+    "掌の奥に、まだ見ぬ才が眠っています",
+    "風向きが変わる、その入り口に立っています",
+    "今日のラッキーは「いつも通り」の中にあり",
+    "誰かの一言が、道しるべになりそうです",
+    "急がば回れ、今日はそんな日です",
+    "掌の線が、新しい扉の気配を示しています",
+    "肩の力を抜くほど、運が寄ってくる日",
+    "小さな驚きが、ふっと幸運を連れてきます",
+    "今日は「待つ」が吉と出ています",
+    "迷ったときは、最初に思った方を選んでみて"
+  ];
+
+  const FORTUNE_BANK = {
+    "総合運": {
+      high:["全体に勢いがあり、何をしても噛み合いやすい日","運の流れがあなたに合わせてくれている気配です","背中を押されるような心地よい風が吹いています"],
+      mid:["可もなく不可もなく、地に足をつけて過ごせる日","波はそこそこ、いつも通りが一番の日です","じわじわと良くなっていく、その途中の段階です"],
+      low:["少し慎重に。無理をせず流れに任せましょう","つまずきやすい日、深呼吸を一つ挟んでから動いて","今日は守りに入るのが正解の日です"]
+    },
+    "恋愛運": {
+      high:["素直な気持ちが思いのほか良い方に伝わります","誰かの視線が、今日はあなたに向きがちです","距離が縮まる小さな出来事がありそうです"],
+      mid:["焦らずいつも通りの自分でいるのが一番です","急に動かず、まずは様子を見るのが吉です","関係を見直すには良いタイミングです"],
+      low:["言葉選びは少し優しめに。すれ違いに注意です","一人の時間を大切にすると気持ちが整います","今日は無理に進めず、間を置くのが正解です"]
+    },
+    "仕事運": {
+      high:["集中力が高まり、片付けたい作業が進みます","アイデアが評価されやすい流れです","頼られる場面が増え、信頼が積み重なります"],
+      mid:["コツコツ型の作業が向いている日です","新しいことより、いつもの仕事を丁寧にどうぞ","小さな確認作業が後で役に立ちます"],
+      low:["ミスしやすい日、もう一度見直す癖をつけて","無理な約束は避け、余裕を持って動きましょう","今日は一人で抱え込まず、誰かに頼っても大丈夫"]
+    },
+    "健康運": {
+      high:["体が軽く、活動的に過ごせそうです","食事や睡眠のリズムが整いやすい日です","気分も体調も、穏やかに安定しています"],
+      mid:["特別なことより、いつもの養生が効きます","軽い運動が気分を上向かせてくれそうです","水分と休息、それだけで十分整う日です"],
+      low:["無理は禁物。早めに休む選択をしましょう","肩や目の疲れが出やすいので労ってください","今日は予定を詰め込みすぎないのが吉です"]
+    },
+    "金運": {
+      high:["思いがけない臨時収入の気配があります","欲しかったものに手が届きやすい流れです","お金の巡りが良く、気持ちにも余裕が出ます"],
+      mid:["大きな動きはなし、いつも通りで安心です","計画的な使い方が、後の安心につながります","小さな節約が小さな満足に変わる日です"],
+      low:["大きな買い物は一度持ち帰って考えましょう","衝動買いには気をつけたい一日です","今日は財布より、心の出費に気をつけて"]
+    }
+  };
+
+  const LUCKY_COLORS = ["朱色","紅色","橙色","黄色","金色","緑色","翠色","青色","紺色","藍色","紫色","桃色","白色","銀色","茶色"];
+  const LUCKY_ITEMS = [
+    "木製のクシ","古びた鈴","丸くて滑らかな石","折り紙の鶴","お気に入りの万年筆","革の手帳",
+    "陶器のカップ","小さな蝋燭","コンパクトな鏡","麻の巾着袋","木彫りの小さな置物","透明なガラス玉",
+    "扇子","御朱印帳","使い込んだ手ぬぐい","小銭入れ","ドライフラワー"
+  ];
+  const ADVICE_LINES = [
+    "今日くらいは、自分にやさしくしてあげてください",
+    "迷ったら、深呼吸を三回。それだけで十分です",
+    "誰かと比べず、今日の自分のペースで進みましょう",
+    "小さな「ありがとう」を口にすると、運も応えてくれます",
+    "予定を一つ減らすくらいの余裕が、ちょうどいいです",
+    "完璧でなくて大丈夫、今日はそういう日です",
+    "気になることは、紙に書き出すと整理がつきます",
+    "甘いものを一つ。それだけで運気が上向きます",
+    "目の前のことに集中すると、自然と道が見えてきます",
+    "断る勇気も、今日は運を守る選択になります"
+  ];
+
+  function pickTier(score){ return score>=4 ? "high" : (score===3 ? "mid" : "low"); }
+
+  function generateFortune(){
+    const lines = {};
+    for(const k of Object.keys(LINE_PHRASES)){ lines[k] = rand(LINE_PHRASES[k]); }
+
+    const fortune = {};
+    for(const k of Object.keys(FORTUNE_BANK)){
+      const score = weightedPick([[1,4],[2,14],[3,34],[4,32],[5,16]]);
+      const tier = pickTier(score);
+      fortune[k] = { score: score, comment: rand(FORTUNE_BANK[k][tier]) };
+    }
+
+    return {
+      rank: weightedPick(RANK_POOL),
+      headline: rand(HEADLINES),
+      lines: lines,
+      fortune: fortune,
+      lucky_color: rand(LUCKY_COLORS),
+      lucky_item: rand(LUCKY_ITEMS),
+      advice: rand(ADVICE_LINES)
+    };
+  }
+
+  const loadingMsgs = ["掌の中の物語を読み解いています…","線の流れを辿っています…","墨を磨り、卦を立てています…","もう少々、お待ちを…"];
+  let msgTimer = null;
+
+  goBtn.addEventListener('click', runFortune);
+
+  function runFortune(){
+    if(!currentImgBase64){ showError("まずは手のひらの写真を選んでください。"); return; }
+
+    clearError();
+    goBtn.disabled = true;
+    document.getElementById('loadingBox').classList.add('active');
+    document.getElementById('resultBox').classList.remove('active');
+    document.getElementById('resultBox').innerHTML = "";
+
+    let idx = 0;
+    const msgEl = document.getElementById('loadingMsg');
+    msgEl.textContent = loadingMsgs[0];
+    msgTimer = setInterval(()=>{ idx = (idx+1)%loadingMsgs.length; msgEl.textContent = loadingMsgs[idx]; }, 650);
+    startDrum();
+
+    setTimeout(()=>{
+      stopDrum();
+      clearInterval(msgTimer);
+      document.getElementById('loadingBox').classList.remove('active');
+      goBtn.disabled = false;
+
+      const result = generateFortune();
+      renderResult(result, previewImg.src);
+
+      const hist = getHistory();
+      hist.unshift({
+        rank: result.rank || "ふつう",
+        headline: result.headline || "",
+        thumb: previewImg.src,
+        data: result,
+        date: new Date().toISOString()
+      });
+      saveHistory(hist);
+      renderHistory();
+    }, 2000);
+  }
+
+  /* ---------------- colour swatch lookup ---------------- */
+  const COLOR_MAP = [
+    ["朱","#ab2f1f"],["赤","#c0392b"],["紅","#b5384f"],["橙","#e07b2a"],["オレンジ","#e07b2a"],
+    ["黄","#e2b93b"],["金","#a3812f"],["緑","#4f7d4a"],["翠","#3e8e7e"],["青","#3a6ea5"],
+    ["紺","#27406b"],["藍","#2b4e6e"],["紫","#7b5694"],["菫","#8568a0"],["桃","#d97a96"],
+    ["ピンク","#d97a96"],["白","#d8d2c0"],["銀","#aaa79b"],["黒","#2a2620"],["茶","#7a5c3e"],
+    ["褐色","#7a5c3e"],["灰","#9a958a"]
+  ];
+  function colorOf(name){
+    if(!name) return "#9a958a";
+    for(const [k,v] of COLOR_MAP){ if(name.indexOf(k) !== -1) return v; }
+    return "#9a958a";
+  }
+
+  function stars(score){
+    score = Math.max(0, Math.min(5, score|0));
+    let s = "";
+    for(let i=0;i<5;i++){ s += i < score ? "★" : "<span class=\"dim\">★</span>"; }
+    return s;
+  }
+
+  /* ---------------- render result certificate ---------------- */
+  function buildCertHTML(d, thumbSrc, animate){
+    const lines = d.lines || {};
+    const fortune = d.fortune || {};
+    const order = ["生命線","感情線","知能線","運命線"];
+    const forder = ["総合運","恋愛運","仕事運","健康運","金運"];
+
+    let linesHTML = order.map((k,i)=>{
+      const c = lines[k] || "—";
+      return `<div class="line-card" style="animation-delay:${0.05*i}s"><div class="lname">${escapeHTML(k)}</div><div class="lcomment">${escapeHTML(c)}</div></div>`;
+    }).join("");
+
+    let fortuneHTML = forder.map((k,i)=>{
+      const f = fortune[k] || {score:3, comment:""};
+      return `<div class="fortune-row" style="animation-delay:${0.05*i + 0.2}s">
+        <div class="flabel">${escapeHTML(k)}</div>
+        <div class="fbody"><div class="fstars">${stars(f.score)}</div><div class="fcomment">${escapeHTML(f.comment||"")}</div></div>
+      </div>`;
+    }).join("");
+
+    const lc = d.lucky_color || "—";
+    const li = d.lucky_item || "—";
+
+    return `
+      <div class="cert">
+        <div class="cert-frame"></div>
+        <div class="stamp-zone"><div class="stamp${animate?' drop':''}" id="rankStamp"><div class="stamp-txt">${escapeHTML(d.rank||"吉")}</div></div></div>
+        <div class="cert-top"><span class="label">鑑　定　書</span></div>
+        <div class="headline">「${escapeHTML(d.headline||"")}」</div>
+
+        <div class="sec-title">四　大　線</div>
+        <div class="lines-grid">${linesHTML}</div>
+
+        <div class="sec-title">本　日　の　運　勢</div>
+        <div>${fortuneHTML}</div>
+
+        <div class="lucky-row">
+          <div class="lucky-chip" style="animation-delay:.45s"><div class="lk-label">開運カラー</div><div class="lk-val"><span class="swatch" style="background:${colorOf(lc)}"></span>${escapeHTML(lc)}</div></div>
+          <div class="lucky-chip" style="animation-delay:.5s"><div class="lk-label">開運アイテム</div><div class="lk-val">${escapeHTML(li)}</div></div>
+        </div>
+
+        <div class="advice-box" style="animation-delay:.55s">占い師より：「${escapeHTML(d.advice||"")}」</div>
+      </div>`;
+  }
+
+  function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+  }
+
+  function renderResult(d, thumbSrc){
+    const box = document.getElementById('resultBox');
+    box.innerHTML = buildCertHTML(d, thumbSrc, true) + `<button class="again-btn" id="againBtn">もう一度占う</button><div class="disclaimer">※あくまで娯楽としての見立てです</div>`;
+    box.classList.add('active');
+    setTimeout(playStampThud, 280);
+    document.getElementById('againBtn').addEventListener('click', ()=>{
+      box.classList.remove('active');
+      box.innerHTML = "";
+      document.getElementById('uploadCard').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  }
+
+  /* ---------------- history ---------------- */
+  function renderHistory(){
+    const hist = getHistory();
+    const section = document.getElementById('historySection');
+    const strip = document.getElementById('histStrip');
+    if(!hist.length){ section.style.display = "none"; return; }
+    section.style.display = "block";
+    strip.innerHTML = hist.map((h,i)=>{
+      const d = new Date(h.date);
+      const dateStr = (d.getMonth()+1)+"/"+d.getDate();
+      return `<div class="hist-item" data-idx="${i}">
+        <div class="hist-thumb"><img src="${h.thumb}"><div class="hist-rank">${escapeHTML(h.rank)}</div></div>
+        <div class="hist-date">${dateStr}</div>
+      </div>`;
+    }).join("");
+    strip.querySelectorAll('.hist-item').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const i = parseInt(el.getAttribute('data-idx'),10);
+        openModal(hist[i]);
+      });
+    });
+  }
+
+  document.getElementById('clearHistBtn').addEventListener('click', ()=>{
+    if(confirm("これまでの見立てをすべて消去しますか？")){
+      saveHistory([]); renderHistory();
+    }
+  });
+
+  /* ---------------- modal ---------------- */
+  const modalBg = document.getElementById('modalBg');
+  function openModal(item){
+    document.getElementById('modalContent').innerHTML = buildCertHTML(item.data, item.thumb, false);
+    const st = document.getElementById('rankStamp');
+    if(st){ st.style.transform = "scale(1) rotate(-9deg)"; }
+    modalBg.classList.add('active');
+  }
+  modalBg.addEventListener('click', (e)=>{ if(e.target === modalBg) modalBg.classList.remove('active'); });
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
